@@ -69,8 +69,13 @@ if (page) fetch(root + 'tools.json').then(r => r.json()).then(T => {
       const want = whole(n, 1, 100000), raw = {}, craft = {};
       const walk = (x, k) => { const r = T.recipes[x]; if (!r) { raw[x] = (raw[x] ?? 0) + k; return; } craft[x] = (craft[x] ?? 0) + k; for (const [m, c] of r.m) walk(m, c * k); };
       walk(id, want);
+      // Stations leave by-products and burn fuel on the way.
+      let fuel = 0;
+      for (const [x, k] of Object.entries(craft)) { const r = T.recipes[x]; if (r.f) fuel += k; if (r.b && raw[r.b[0]] && !(raw[r.b[0]] = Math.max(0, raw[r.b[0]] - k * r.b[1]))) delete raw[r.b[0]]; }
+      const left = new Set(Object.values(T.recipes).filter(r => r.b).map(r => r.b[0]));
       const trips = Object.entries(raw).map(([m, k]) => { const s = T.nodes.filter(x => x.item === m).sort((a, b) => a.l - b.l)[0]; return [m, k, s]; }), secs = trips.reduce((a, [, k, s]) => a + (s ? k * s.s : 0), 0);
-      out.innerHTML = `<p class="answer">${num(want)} × ${item(id)}</p>${secs ? `<p>About ${time(secs)} of gathering with the tool each one needs.</p>` : ''}<h2>Raw materials</h2>` + table(['Material', '#Amount', 'Where', '#Time'], trips.map(([m, k, s]) => [item(m), num(k), s ? `${ref(s.n, s.u, s.i)} ${prof(s.p).n} Lv ${s.l}` : T.drops[m] ? 'Creature drop' : 'Shop or reward', s ? time(k * s.s) : '']))
+      out.innerHTML = `<p class="answer">${num(want)} × ${item(id)}</p>${secs ? `<p>About ${time(secs)} of gathering with the tool each one needs.</p>` : ''}<h2>Raw materials</h2>` + table(['Material', '#Amount', 'Where', '#Time'], trips.map(([m, k, s]) => [item(m), num(k), s ? `${ref(s.n, s.u, s.i)} ${prof(s.p).n} Lv ${s.l}` : left.has(m) ? 'Left over at a station' : T.drops[m] ? 'Creature drop' : 'Shop or reward', s ? time(k * s.s) : '']))
+        + (fuel ? `<p>The stations also burn ${num(fuel)} ${item('wood')} or ${num(Math.ceil(fuel / 2))} ${item('coal')}.</p>` : '')
         + '<h2>Crafts, first to last</h2>' + table(['Craft', '#Amount', 'Profession', '#XP'], Object.entries(craft).reverse().map(([x, k]) => [item(x), num(k), `${prof(T.recipes[x].p).n} Lv ${T.recipes[x].l}`, num(k * T.recipes[x].x)]));
       history.replaceState(null, '', '#' + slug(id));
     };
