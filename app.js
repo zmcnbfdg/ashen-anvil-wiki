@@ -85,7 +85,7 @@ if (page) fetch(root + 'tools.json').then(r => r.json()).then(T => {
     const s = $('#l-prof'), a = $('#l-a'), b = $('#l-b');
     s.innerHTML = T.professions.map(p => `<option value="${p.s}">${p.n}</option>`).join(''); if (T.professions.some(p => p.s === location.hash.slice(1))) s.value = location.hash.slice(1);
     const draw = () => {
-      const p = T.professions.find(p => p.s === s.value), lo = whole(a, 1, 49), hi = whole(b, 1, 50); history.replaceState(null, '', '#' + p.s);
+      const p = T.professions.find(p => p.s === s.value), lo = whole(a, 1, 99), hi = whole(b, 1, 100); history.replaceState(null, '', '#' + p.s);
       if (hi <= lo) { $('#l-out').innerHTML = '<p>Choose a higher level to reach.</p>'; return; }
       const need = p.x.slice(lo - 1, hi - 1).reduce((x, y) => x + y, 0);
       const ways = [...T.nodes.filter(n => n.p === p.id).map(n => ({ n: ref(n.n, n.u, n.i), l: n.l, x: n.x, s: n.s })), ...Object.entries(T.recipes).filter(([, r]) => r.p === p.id).map(([id, r]) => ({ n: item(id), l: r.l, x: r.x, m: r.m }))].filter(w => w.l <= lo).sort((x, y) => y.x / (y.s ?? 1) - x.x / (x.s ?? 1)), trips = ways.some(w => w.s);
